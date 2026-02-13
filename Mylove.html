@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Valentine 💌</title>
+
+  <style>
+    :root{
+      /* Palette Saint-Valentin */
+      --bgA:#fff0f6;
+      --bgB:#ffe3ec;
+      --bgC:#ffd6e0;
+
+      --panel: rgba(255,255,255,.72);
+      --panelBorder: rgba(201,24,74,.18);
+
+      --text:#3a0a16;
+      --muted:#7a1e34;
+
+      --accent:#ff4d6d;     /* rose-rouge */
+      --accent2:#c9184a;    /* rouge framboise */
+      --ok:#35d07f;
+
+      --shadow: 0 14px 34px rgba(201,24,74,.18);
+      --radius: 18px;
+      --max: 980px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(900px 650px at 20% 15%, rgba(255,77,109,.22), transparent 60%),
+        radial-gradient(900px 650px at 80% 15%, rgba(201,24,74,.18), transparent 60%),
+        radial-gradient(900px 650px at 50% 95%, rgba(255,143,163,.20), transparent 60%),
+        linear-gradient(180deg, var(--bgA), var(--bgB) 45%, var(--bgC));
+      min-height:100vh;
+      overflow-x:hidden;
+      overflow-y:auto;
+     -webkit-overflow-scrolling: touch;
+    }
+
+    .wrap{
+      position:relative;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      padding:24px;
+    }
+    .panel{
+      width:min(var(--max), 100%);
+      background: var(--panel);
+      border:1px solid var(--panelBorder);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 22px;
+      backdrop-filter: blur(12px);
+    }
+    .topbar{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:16px;
+    }
+    h1{
+      font-size: clamp(20px, 2.5vw, 30px);
+      margin:0;
+      letter-spacing:.2px;
+    }
+    .subtitle{
+      margin:6px 0 0;
+      color:var(--muted);
+      line-height:1.4;
+      font-size: 14.5px;
+    }
+    .badge{
+      font-size:12px;
+      color: rgba(58,10,22,.88);
+      padding:8px 10px;
+      border-radius:999px;
+      background: rgba(255,77,109,.12);
+      border:1px solid rgba(201,24,74,.18);
+      white-space:nowrap;
+    }
+
+    .screen{display:none}
+    .screen.active{display:block}
+
+    /* ===== ÉCRAN 0 : ENVELOPPE ===== */
+    .envelopeWrap{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 18px 8px 6px;
+    }
+    .envelopeHint{
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .envelope{
+      width: 320px;
+      height: 210px;
+      position: relative;
+      border-radius: 18px;
+      cursor: pointer;
+      user-select:none;
+      border:1px solid rgba(201,24,74,.22);
+      box-shadow: 0 18px 40px rgba(201,24,74,.22);
+      background:
+        radial-gradient(300px 220px at 30% 30%, rgba(255,77,109,.20), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.65));
+      transition: transform .18s ease, filter .18s ease;
+    }
+    .envelope:hover{ transform: translateY(-2px); filter: brightness(1.02); }
+    .envFlap{
+      position:absolute; inset:0;
+      border-radius: 18px;
+      overflow:hidden;
+    }
+    .envFlap:before{
+      content:"";
+      position:absolute;
+      left:0; right:0; top:-2px;
+      height: 62%;
+      background: linear-gradient(135deg, rgba(255,77,109,.95), rgba(201,24,74,.95));
+      clip-path: polygon(0 0, 50% 70%, 100% 0);
+      transform-origin: top center;
+      transition: transform .55s cubic-bezier(.2,.8,.2,1);
+    }
+    .envelope.open .envFlap:before{
+      transform: rotateX(180deg);
+    }
+    .envBody{
+      position:absolute; inset:0;
+      border-radius:18px;
+      background:
+        linear-gradient(180deg, rgba(255,77,109,.10), rgba(201,24,74,.04));
+      clip-path: polygon(0 20%, 50% 62%, 100% 20%, 100% 100%, 0 100%);
+    }
+    .envText{
+      position:absolute;
+      left: 50%;
+      top: 60%;
+      transform: translate(-50%, -50%);
+      font-weight: 900;
+      color: rgba(58,10,22,.92);
+      background: rgba(255,255,255,.70);
+      border:1px solid rgba(201,24,74,.18);
+      padding: 10px 12px;
+      border-radius: 999px;
+      box-shadow: 0 10px 22px rgba(201,24,74,.16);
+      white-space:nowrap;
+    }
+
+    /* ===== Cartes (identiques au 1er code, mais recolorées) ===== */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:14px;
+      margin-top:14px;
+    }
+    @media (max-width: 760px){
+      .grid{grid-template-columns: repeat(2, 1fr);}
+    }
+    .card{
+      aspect-ratio: 4/5;
+      border-radius: 16px;
+      perspective: 1200px;
+      cursor:pointer;
+      user-select:none;
+      position:relative;
+      outline:none;
+
+      /* animation "sortie d'enveloppe" */
+      opacity: 0;
+      transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(.92);
+    }
+    .card.ready{
+      opacity:1;
+      transform: translate(0,0) scale(1);
+      transition: transform .65s cubic-bezier(.2,.85,.2,1), opacity .55s ease;
+      transition-delay: var(--d, 0ms);
+    }
+
+    .card:focus-visible{box-shadow: 0 0 0 3px rgba(255,77,109,.35)}
+    .card-inner{
+      position:absolute; inset:0;
+      transition: transform .7s cubic-bezier(.2,.8,.2,1);
+      transform-style: preserve-3d;
+    }
+    .card.flipped .card-inner{transform: rotateY(180deg)}
+    .face{
+      position:absolute; inset:0;
+      border-radius: 16px;
+      backface-visibility: hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:14px;
+      text-align:center;
+      box-shadow: 0 14px 26px rgba(201,24,74,.14);
+      border:1px solid rgba(201,24,74,.16);
+    }
+    .front{
+      background:
+        radial-gradient(260px 220px at 30% 20%, rgba(255,77,109,.22), transparent 60%),
+        radial-gradient(260px 220px at 70% 80%, rgba(201,24,74,.18), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.65));
+    }
+    .front .word{
+      font-size: clamp(18px, 3vw, 24px);
+      font-weight: 900;
+      letter-spacing:.4px;
+      color: rgba(58,10,22,.92);
+    }
+    .front .hint{
+      position:absolute;
+      bottom:10px; left:10px; right:10px;
+      font-size: 12px;
+      color: rgba(122,30,52,.85);
+    }
+    .back{
+      transform: rotateY(180deg);
+      background:
+        radial-gradient(260px 220px at 60% 25%, rgba(255,143,163,.30), transparent 60%),
+        linear-gradient(135deg, rgba(255,77,109,.92), rgba(201,24,74,.92));
+      color: #fff;
+    }
+    .back .desc{
+      font-size: 14px;
+      line-height:1.45;
+      color: rgba(255,255,255,.95);
+      font-weight: 700;
+    }
+
+    .footer{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-top: 18px;
+      flex-wrap:wrap;
+    }
+    .progress{
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .btn{
+      appearance:none;
+      border:none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 850;
+      cursor:pointer;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(255,77,109,1), rgba(201,24,74,1));
+      box-shadow: 0 12px 24px rgba(201,24,74,.18);
+      transition: transform .15s ease, filter .15s ease;
+    }
+    .btn:hover{transform: translateY(-1px); filter: brightness(1.02)}
+    .btn:active{transform: translateY(0px); filter: brightness(.98)}
+    .btn.secondary{
+      background: rgba(255,255,255,.65);
+      color: rgba(58,10,22,.92);
+      border:1px solid rgba(201,24,74,.18);
+      box-shadow:none;
+      font-weight: 800;
+    }
+    .btn[disabled]{
+      opacity:.5;
+      cursor:not-allowed;
+      transform:none !important;
+      filter:none !important;
+    }
+
+    /* ===== Page 2 (Oui/Non) ===== */
+    .center{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding: 24px 8px 10px;
+    }
+    .question{
+      font-size: clamp(22px, 3.2vw, 34px);
+      font-weight: 950;
+      margin: 0 0 10px;
+      color: rgba(58,10,22,.95);
+    }
+    .note{
+      color: var(--muted);
+      margin: 0 0 16px;
+      max-width: 60ch;
+      line-height:1.45;
+      font-size: 14.5px;
+    }
+
+    .arena{
+  position:relative;
+  width: min(760px, 100%);
+  height: 250px;
+
+  display:flex;               /* 👈 important */
+  justify-content:center;     /* centre horizontal */
+  align-items:center;         /* centre vertical */
+  gap:40px;                   /* espace entre Oui et Non */
+
+  border-radius: 18px;
+  margin-top: 10px;
+  border: 1px solid rgba(201,24,74,.18);
+  background:
+    radial-gradient(420px 220px at 25% 30%, rgba(255,77,109,.14), transparent 60%),
+    radial-gradient(420px 220px at 75% 70%, rgba(201,24,74,.12), transparent 60%),
+    rgba(255,255,255,.55);
+  overflow:hidden;
+}
+
+
+    /* IMPORTANT: Oui ne doit jamais bouger */
+   .yes,
+.no{
+  position:relative;   /* 👈 plus absolute */
+  width:110px;
+  height:48px;
+}
+
+/* OUI */
+.yes{
+  background: linear-gradient(135deg, #35d07f, #ffffff);
+  color:#062015;
+  box-shadow: 0 14px 26px rgba(53,208,127,.18);
+}
+
+/* NON */
+.no{
+  background: rgba(255,255,255,.70);
+  color: rgba(58,10,22,.92);
+  border:1px solid rgba(201,24,74,.18);
+}
+
+    /* Page 3 */
+    .big{
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 950;
+      margin: 0 0 10px;
+      color: rgba(58,10,22,.95);
+    }
+    .emojis{
+      font-size: 44px;
+      margin-top: 10px;
+      letter-spacing: 6px;
+    }
+
+    canvas#confetti{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index: 999;
+      display:none;
+}
+    
+.arena .btn:hover,
+.arena .btn:active{
+  transform:none !important;
+}
+
+  </style>
+</head>
+
+<body>
+  <canvas id="confetti"></canvas>
+
+  <div class="wrap">
+    <div class="panel">
+
+      <!-- SCREEN 0 : ENVELOPPE -->
+      <section id="screen0" class="screen active" aria-label="Intro">
+        <div class="topbar">
+          <div>
+            <h1>Tu as un message 💌</h1>
+            <p class="subtitle">Clique sur l’enveloppe pour ouvrir.</p>
+          </div>
+          <div class="badge">💘 Saint-Valentin</div>
+        </div>
+
+        <div class="envelopeWrap">
+          <div class="envelope" id="envelopeBtn" role="button" aria-label="Ouvrir l'enveloppe" tabindex="0">
+            <div class="envFlap"></div>
+            <div class="envBody"></div>
+            <div class="envText">Clique pour ouvrir 💌</div>
+          </div>
+        </div>
+
+        <div class="envelopeHint">Ensuite, retourne toutes les cartes.</div>
+      </section>
+
+      <!-- SCREEN 1 : CARTES -->
+      <section id="screen1" class="screen" aria-label="Page 1">
+        <div class="topbar">
+          <div>
+            <h1>Retourne toutes les cartes</h1>
+            <p class="subtitle">Clique sur chaque carte pour découvrir un petit mot. Quand tout est retourné, tu pourras continuer.</p>
+          </div>
+          <div class="badge" id="badge1">💌 Saint-Valentin</div>
+        </div>
+
+        <div class="grid" id="cards"></div>
+
+        <div class="footer">
+          <div class="progress" id="progress">Cartes retournées : 0 / 8</div>
+          <button class="btn" id="continue1" disabled>Continuer →</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2 : QUESTION -->
+      <section id="screen2" class="screen" aria-label="Page 2">
+        <div class="topbar">
+          <div>
+            <h1>Dernière question…</h1>
+            <p class="subtitle">Réponds honnêtement 😌</p>
+          </div>
+          <button class="btn secondary" id="backTo1">← Retour</button>
+        </div>
+
+        <div class="center">
+          <p class="question" id="valQuestion"> Veux tu être ma valentine ?</p>
+          <p class="note">Petit conseil : le bouton “Non” est… très timide.</p>
+
+          <div class="arena" id="arena" aria-label="Zone de boutons">
+            <button class="btn yes" id="yesBtn" type="button">Oui</button>
+            <button class="btn no" id="noBtn" type="button">Non</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3 : FINAL -->
+      <section id="screen3" class="screen" aria-label="Page 3">
+        <div class="topbar">
+          <div>
+            <h1>🎉</h1>
+            <p class="subtitle">Tu as dit oui.</p>
+          </div>
+          <button class="btn secondary" id="restart">Rejouer ↻</button>
+        </div>
+
+        <div class="center">
+          <p class="big">Je suis trop contente, trop heureuse !</p>
+          <p class="note">Merci d’avoir joué le jeu 💗</p>
+          <div class="emojis">🫶🏾💃🏾🫂</div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // ====== PERSONNALISATION RAPIDE ======
+    const FRIEND_NAME = "Love";
+
+    const CARD_DATA = [
+      { front: "Toi",     back: "La fille au cœur précieux qui mérite d'être choisie chaque jour." },
+      { front: "Sourire",     back: "Ce qui illumine ton visage." },
+      { front: "Souvenirs",  back: "Ce qu'on chérit malgré la distance." },
+      { front: "Écoute",    back: "Ce que je suis toujours prête à faire pour toi." },
+      { front: "Amour",     back: "Ce que tu mérites, sans blessures ni hésitations." },
+      { front: "Amitié", back: "Ce qui nous unit à travers les pleures, les rires et les danses." },
+      { front: "Reine",     back: "La loveuse" },
+      { front: "Saint-Valentin",    back: "Jour où l'amour se murmure plus fort que d'habitudes, dans les gestes les plus tendres et les regards les plus sincères." }
+    ];
+
+    // ====== ÉCRANS ======
+    const s0 = document.getElementById("screen0");
+    const s1 = document.getElementById("screen1");
+    const s2 = document.getElementById("screen2");
+    const s3 = document.getElementById("screen3");
+
+    function show(screen){
+      [s0,s1,s2,s3].forEach(x => x.classList.remove("active"));
+      screen.classList.add("active");
+    }
+
+    document.getElementById("valQuestion").textContent =
+      `${FRIEND_NAME}, Will you be my valentine?`;
+
+    // ====== PAGE 1 : CARTES ======
+    const cardsEl = document.getElementById("cards");
+    const progressEl = document.getElementById("progress");
+    const continue1 = document.getElementById("continue1");
+
+    let flippedCount = 0;
+    const flippedState = new Array(CARD_DATA.length).fill(false);
+
+    function renderCardsWithEnvelopeDeal(){
+      cardsEl.innerHTML = "";
+
+      // Origine de l'animation: on "simule" une sortie depuis le haut-centre
+      // (pas besoin de mesurer l'enveloppe, c'est visuellement propre)
+      const originX = 0;      // centre
+      const originY = -240;   // au-dessus (comme une enveloppe)
+
+      CARD_DATA.forEach((c, i) => {
+        const btn = document.createElement("button");
+        btn.className = "card";
+        btn.type = "button";
+        btn.setAttribute("aria-label", "Carte " + (i+1));
+
+        // Stagger + offset de départ (petit éventail)
+        const spreadX = (-110 + (i % 4) * 75);
+        const spreadY = originY + Math.floor(i/4) * 30;
+
+        btn.style.setProperty("--sx", `${originX + spreadX}px`);
+        btn.style.setProperty("--sy", `${spreadY}px`);
+        btn.style.setProperty("--d", `${i * 90}ms`);
+
+        btn.innerHTML = `
+          <div class="card-inner">
+            <div class="face front">
+              <div class="word">${escapeHtml(c.front)}</div>
+              <div class="hint">Clique pour retourner</div>
+            </div>
+            <div class="face back">
+              <div class="desc">${escapeHtml(c.back)}</div>
+            </div>
+          </div>
+        `;
+
+        btn.addEventListener("click", () => {
+          if (!flippedState[i]) {
+            flippedState[i] = true;
+            flippedCount++;
+            btn.classList.add("flipped");
+            updateProgress();
+            softTick();
+          } else {
+            btn.classList.toggle("flipped");
+          }
+        });
+
+        cardsEl.appendChild(btn);
+
+        // Lancer l'animation d'entrée
+        requestAnimationFrame(() => btn.classList.add("ready"));
+      });
+    }
+
+    function updateProgress(){
+      progressEl.textContent = `Cartes retournées : ${flippedCount} / ${CARD_DATA.length}`;
+      if (flippedCount >= CARD_DATA.length) {
+        continue1.disabled = false;
+      }
+    }
+
+    continue1.addEventListener("click", () => show(s2));
+    document.getElementById("backTo1").addEventListener("click", () => show(s1));
+
+    // ====== ENVELOPPE : ouvre -> page cartes + animation ======
+    const envelopeBtn = document.getElementById("envelopeBtn");
+    function openEnvelope(){
+      envelopeBtn.classList.add("open");
+      // petit délai pour voir le flap s'ouvrir
+      setTimeout(() => {
+        show(s1);
+        renderCardsWithEnvelopeDeal();
+        updateProgress();
+      }, 420);
+    }
+    envelopeBtn.addEventListener("click", openEnvelope);
+    envelopeBtn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") openEnvelope();
+    });
+
+    // ====== PAGE 2 : BOUTON NON QUI FUIT (OUI NE BOUGE PAS) ======
+    const arena = document.getElementById("arena");
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+
+   function moveNoButton(){
+  const rect = arena.getBoundingClientRect();
+  const padding = 20;
+
+  const maxX = rect.width - noBtn.offsetWidth - padding;
+  const maxY = rect.height - noBtn.offsetHeight - padding;
+
+  const x = Math.random() * maxX;
+  const y = Math.random() * maxY;
+
+  noBtn.style.position = "absolute";  // 👈 il devient absolute seulement quand il fuit
+  noBtn.style.left = x + "px";
+  noBtn.style.top  = y + "px";
+}
+
+
+    // IMPORTANT: uniquement sur noBtn
+    noBtn.addEventListener("mouseenter", moveNoButton);
+    noBtn.addEventListener("touchstart", (e) => { e.preventDefault(); moveNoButton(); }, {passive:false});
+    noBtn.addEventListener("click", (e) => { e.preventDefault(); moveNoButton(); });
+
+    // ====== CONFETTIS + SONS ======
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    let confettiOn = false;
+    let particles = [];
+    let rafId = null;
+
+    function resizeCanvas(){
+      canvas.width = window.innerWidth * devicePixelRatio;
+      canvas.height = window.innerHeight * devicePixelRatio;
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    function launchConfetti(durationMs = 2500){
+      resizeCanvas();
+      canvas.style.display = "block";
+      confettiOn = true;
+      particles = [];
+
+      const count = Math.min(460, Math.floor(window.innerWidth * 0.6));
+      for (let i=0;i<count;i++) particles.push(makeParticle());
+
+      const start = performance.now();
+      function frame(t){
+        const elapsed = t - start;
+        draw(elapsed);
+        if (elapsed < durationMs && confettiOn){
+          rafId = requestAnimationFrame(frame);
+        } else {
+          stopConfetti();
+        }
+      }
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function stopConfetti(){
+      confettiOn = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      canvas.style.display = "none";
+      particles = [];
+    }
+
+    function makeParticle(){
+      const x = window.innerWidth * (0.2 + Math.random()*0.6);
+      const y = -20 - Math.random()*220;
+      const size = 6 + Math.random()*9;
+      return {
+        x, y, size,
+        vx: -3 + Math.random()*6,
+        vy: 2 + Math.random()*6,
+        g: 0.08 + Math.random()*0.12,
+        rot: Math.random()*Math.PI,
+        vr: -0.2 + Math.random()*0.4,
+        c: pick([
+          "rgba(255,77,109,0.95)",
+          "rgba(201,24,74,0.95)",
+          "rgba(255,143,163,0.92)",
+          "rgba(255,255,255,0.90)",
+          "rgba(53,208,127,0.92)"
+        ])
+      };
+    }
+
+    function draw(elapsed){
+      ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+      for (const p of particles){
+        p.vy += p.g * (1 + elapsed/1200);
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        if (elapsed < 420) p.vy -= 0.12;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.c;
+        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.65);
+        ctx.restore();
+      }
+      particles = particles.filter(p => p.y < window.innerHeight + 80);
+      while (particles.length < 280 && elapsed < 1150) particles.push(makeParticle());
+    }
+
+    function pick(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+
+    // ====== AUDIO ======
+    let audioCtx = null;
+    function getAudio(){
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function playPopSequence(){
+      const ctxA = getAudio();
+      const now = ctxA.currentTime;
+      for (let i=0;i<10;i++){
+        popAt(now + i*0.06, 0.06 + Math.random()*0.03, 220 + Math.random()*520);
+      }
+      boomAt(now + 0.25, 0.22);
+    }
+
+    function popAt(time, dur, freq){
+      const ctxA = getAudio();
+      const o = ctxA.createOscillator();
+      const g = ctxA.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(freq, time);
+      o.frequency.exponentialRampToValueAtTime(Math.max(60, freq*0.35), time + dur);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.25, time + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      o.connect(g).connect(ctxA.destination);
+      o.start(time);
+      o.stop(time + dur);
+    }
+
+    function boomAt(time, dur){
+      const ctxA = getAudio();
+      const o = ctxA.createOscillator();
+      const g = ctxA.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(90, time);
+      o.frequency.exponentialRampToValueAtTime(40, time + dur);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.35, time + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      o.connect(g).connect(ctxA.destination);
+      o.start(time);
+      o.stop(time + dur);
+    }
+
+    function softTick(){
+      const ctxA = getAudio();
+      const now = ctxA.currentTime;
+      const o = ctxA.createOscillator();
+      const g = ctxA.createGain();
+      o.type="sine";
+      o.frequency.setValueAtTime(520, now);
+      o.frequency.exponentialRampToValueAtTime(260, now+0.08);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.12, now+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+0.09);
+      o.connect(g).connect(ctxA.destination);
+      o.start(now);
+      o.stop(now+0.1);
+    }
+
+    function tinyBoop(){
+      const ctxA = getAudio();
+      const now = ctxA.currentTime;
+      const o = ctxA.createOscillator();
+      const g = ctxA.createGain();
+      o.type="square";
+      o.frequency.setValueAtTime(180, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.05, now+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+0.07);
+      o.connect(g).connect(ctxA.destination);
+      o.start(now);
+      o.stop(now+0.08);
+    }
+
+    // ====== OUI => CONFETTIS + PAGE 3 ======
+    yesBtn.addEventListener("click", async () => {
+      try { await getAudio().resume(); } catch(e){}
+      playPopSequence();
+      launchConfetti(2600);
+      setTimeout(() => show(s3), 900);
+      setTimeout(() => stopConfetti(), 2800);
+    });
+
+    // ====== RESTART ======
+    document.getElementById("restart").addEventListener("click", () => {
+      flippedCount = 0;
+      for (let i=0;i<flippedState.length;i++) flippedState[i] = false;
+      continue1.disabled = true;
+      updateProgress();
+      cardsEl.innerHTML = "";
+
+      noBtn.style.left = "";
+      noBtn.style.top  = "";
+      noBtn.style.transform = "";
+
+      // refermer l'enveloppe visuellement
+      envelopeBtn.classList.remove("open");
+
+      show(s0);
+    });
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+  </script>
+</body>
+</html>
